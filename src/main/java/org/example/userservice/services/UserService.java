@@ -8,19 +8,25 @@ import org.example.userservice.exceptions.UserNotFoundException;
 import org.example.userservice.models.Token;
 import org.example.userservice.models.User;
 import org.example.userservice.repositories.UserRepository;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.stereotype.Service;
 
 import java.util.Optional;
 
 @Service
 public class UserService {
-
+    private BCryptPasswordEncoder bCryptPasswordEncoder;
     private UserRepository userRepository;
     private TokenService tokenService;
 
-    public UserService(UserRepository userRepository, TokenService tokenService) {
+    public UserService(
+        UserRepository userRepository,
+        TokenService tokenService,
+        BCryptPasswordEncoder bCryptPasswordEncoder
+    ) {
         this.userRepository = userRepository;
         this.tokenService = tokenService;
+        this.bCryptPasswordEncoder = bCryptPasswordEncoder;
     }
 
     public Token login(String email, String password) {
@@ -30,7 +36,7 @@ public class UserService {
             throw new UserNotFoundException("User does not exist or wrong credentials");
         }
         User user = optionalUser.get();
-        if (!user.getHashedPassword().equals(password)) {
+        if(!bCryptPasswordEncoder.matches(password, user.getHashedPassword())){
             throw new InvalidCredentialsException("Invalid email or password");
         }
         System.out.println("email: " + optionalUser.get().getEmail() + " password: " + optionalUser.get().getHashedPassword());
@@ -47,8 +53,7 @@ public class UserService {
         User user = new User();
         user.setEmail(signUpRequestDto.getEmail());
         user.setName(signUpRequestDto.getName());
-        user.setHashedPassword(signUpRequestDto.getPassword());
-
+        user.setHashedPassword(bCryptPasswordEncoder.encode(signUpRequestDto.getPassword()));
         return userRepository.save(user);
     }
 

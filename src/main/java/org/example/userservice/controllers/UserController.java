@@ -3,6 +3,7 @@ package org.example.userservice.controllers;
 import org.example.userservice.dtos.LoginRequestDto;
 import org.example.userservice.dtos.LogoutRequestDto;
 import org.example.userservice.dtos.SignUpRequestDto;
+import org.example.userservice.dtos.SignUpResponseDto;
 import org.example.userservice.models.Token;
 import org.example.userservice.models.User;
 import org.example.userservice.services.UserService;
@@ -33,12 +34,13 @@ public class UserController {
     }
 
     @PostMapping("/signup")
-    public ResponseEntity<User> signUp(
+    public ResponseEntity<SignUpResponseDto> signUp(
         @RequestBody SignUpRequestDto signUpRequestDto
     ) {
         System.out.println(signUpRequestDto);
         User user = userService.createUser(signUpRequestDto);
-        return ResponseEntity.status(HttpStatus.CREATED).body(user);
+        SignUpResponseDto responseDto = toSignUpResponseDto(user);
+        return ResponseEntity.status(HttpStatus.CREATED).body(responseDto);
     }
 
     @PostMapping("/logout")
@@ -47,6 +49,17 @@ public class UserController {
     ){
         userService.logout(logoutRequestDto);
         return ResponseEntity.noContent().build();
+    }
+
+    public SignUpResponseDto toSignUpResponseDto(User user) {
+        if (user == null) {
+            return null;
+        }
+        SignUpResponseDto dto = new SignUpResponseDto();
+        dto.setName(user.getName());
+        dto.setEmail(user.getEmail());
+        dto.setEmailVerified(Boolean.TRUE.equals(user.getIsEmailVerified()));
+        return dto;
     }
 
 
