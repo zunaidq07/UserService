@@ -1,5 +1,6 @@
 package org.example.userservice.services;
 
+import lombok.NonNull;
 import org.example.userservice.dtos.LogoutRequestDto;
 import org.example.userservice.dtos.SignUpRequestDto;
 import org.example.userservice.exceptions.InvalidCredentialsException;
@@ -11,6 +12,7 @@ import org.example.userservice.repositories.UserRepository;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.stereotype.Service;
 
+import java.util.Date;
 import java.util.Optional;
 
 @Service
@@ -29,7 +31,7 @@ public class UserService {
         this.bCryptPasswordEncoder = bCryptPasswordEncoder;
     }
 
-    public Token login(String email, String password) {
+    public String login(String email, String password) {
         System.out.println("inside service" + email + " " + password);
         Optional<User> optionalUser = userRepository.findByEmail(email);
         if (optionalUser.isEmpty()) {
@@ -41,6 +43,8 @@ public class UserService {
         }
         System.out.println("email: " + optionalUser.get().getEmail() + " password: " + optionalUser.get().getHashedPassword());
         return tokenService.generateToken(user);
+
+//        return jwtServie.generateToken(user);
     }
 
     public User createUser(SignUpRequestDto signUpRequestDto) {
@@ -57,11 +61,21 @@ public class UserService {
         return userRepository.save(user);
     }
 
-    public void logout(LogoutRequestDto logoutRequestDto){
-        Token token = tokenService.getToken(logoutRequestDto.getToken())
-                .orElseThrow(() ->
-                        new UserNotFoundException("Token not found"));
+    public void logout(String tokenValue){
+        tokenService.deleteToken(tokenValue);
+    }
 
+    public User validateToken(String token) {
+        Optional<Token> optionalToken = tokenService.getToken(token);
+        if(optionalToken.isEmpty()){
+            throw new UserNotFoundException("Token not found");
+        }
+
+        Token token1 = optionalToken.get();
+        if(token1.getExpiryAt().before(new Date())){
         tokenService.deleteToken(token);
+            throw new UserNotFoundException("Token expired");
+        }
+        return token1.getUser();
     }
 }

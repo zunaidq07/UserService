@@ -9,4 +9,6 @@ public interface TokenRepository extends JpaRepository<Token, Long> {
     public Token findByUserId(Long userId);
 
     Optional<Token> findByValue(String value);
+
+    Optional<Token> findByValueAndDeletedEquals(String value, boolean deleted);
 }

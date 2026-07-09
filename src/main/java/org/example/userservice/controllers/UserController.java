@@ -1,9 +1,8 @@
 package org.example.userservice.controllers;
 
-import org.example.userservice.dtos.LoginRequestDto;
-import org.example.userservice.dtos.LogoutRequestDto;
-import org.example.userservice.dtos.SignUpRequestDto;
-import org.example.userservice.dtos.SignUpResponseDto;
+import jakarta.validation.constraints.NotNull;
+import lombok.NonNull;
+import org.example.userservice.dtos.*;
 import org.example.userservice.models.Token;
 import org.example.userservice.models.User;
 import org.example.userservice.services.UserService;
@@ -22,15 +21,18 @@ public class UserController {
     }
 
     @PostMapping("/login")
-    public Token login(
+    public ResponseEntity<LoginResponseDto> login(
         @RequestBody LoginRequestDto loginRequestDto
     ) {
-        Token token = userService.login(
+        String token = userService.login(
             loginRequestDto.getEmail(),
             loginRequestDto.getPassword()
         );
-        System.out.println("inside controller" + token.getValue() + " " + token.getUser());
-        return token;
+        System.out.println("inside controller" + token);
+
+        LoginResponseDto responseDto = new LoginResponseDto();
+        responseDto.setToken(token);
+        return ResponseEntity.ok(responseDto);
     }
 
     @PostMapping("/signup")
@@ -47,8 +49,15 @@ public class UserController {
     public ResponseEntity<Void> logout(
         @RequestBody LogoutRequestDto logoutRequestDto
     ){
-        userService.logout(logoutRequestDto);
+        userService.logout(logoutRequestDto.getToken());
         return ResponseEntity.noContent().build();
+
+//        return ResponseEntity.ok().build();
+    }
+
+    @PostMapping("/validate/{token}")
+    public User validateToken(@PathVariable("token") @NonNull String token){
+        return userService.validateToken(token);
     }
 
     public SignUpResponseDto toSignUpResponseDto(User user) {
